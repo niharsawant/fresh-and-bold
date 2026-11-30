@@ -16,6 +16,7 @@
     max-width: 100%;
     width: 100%;
     height: auto;
+    border-radius: var(--radius);
 }
 
 .kg-card figcaption {
@@ -83,6 +84,7 @@
     margin: 0;
     width: 100%;
     height: 100%;
+    border-radius: var(--radius);
 }
 
 .kg-gallery-row:not(:first-of-type) {

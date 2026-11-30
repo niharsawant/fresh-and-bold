@@ -159,6 +159,33 @@ body.page-subscribe .post-content-article {
     width: calc(100% + var(--small-margin));
 }
 
+.post-grid-load-more {
+    display: flex;
+    width: 100%;
+    min-height: 1px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.post-grid-load-more[hidden] {
+    display: none;
+}
+
+.post-grid-load-more .button-loader {
+    display: none;
+    transform: scale(0.85);
+}
+
+.post-grid-load-more.loading {
+    min-height: 48px;
+    margin: 2rem auto;
+}
+
+.post-grid-load-more.loading .button-loader {
+    display: block;
+}
+
 .post-content-footer {
     display: table;
     width: 100%;

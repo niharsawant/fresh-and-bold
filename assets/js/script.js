@@ -11,8 +11,54 @@
             "#swup-body",
             "#swup-navigation-primary"
         ],
-        plugins: [new SwupScrollPlugin(), new SwupScriptsPlugin({ optin: true })]
+        plugins: [new SwupScrollPlugin({ doScrollingRightAway: true }), new SwupScriptsPlugin({ optin: true })]
     });
+
+    var scrollWithAnchorOffset = swup.scrollTo;
+    swup.scrollTo = function (offset) {
+        var adjustedOffset = typeof offset === 'number' ? Math.max(0, offset - 16) : offset;
+        return scrollWithAnchorOffset.call(swup, adjustedOffset);
+    };
+
+    var scrollToHashTarget = function (hash) {
+        if (!hash || hash === '#') {
+            return;
+        }
+
+        var targetId;
+        try {
+            targetId = decodeURIComponent(hash.slice(1));
+        } catch (error) {
+            targetId = hash.slice(1);
+        }
+
+        var target = document.getElementById(targetId) || document.getElementsByName(targetId)[0];
+        if (!target) {
+            return;
+        }
+
+        var top = target.getBoundingClientRect().top + window.pageYOffset;
+        if (swup.scrollTo) {
+            swup.scrollTo(top);
+        } else {
+            window.scrollTo({ top: Math.max(0, top - 16), behavior: 'smooth' });
+        }
+    };
+
+    var initialHash = window.location.hash;
+    if (initialHash) {
+        // Replace the browser's immediate fragment jump with a smooth scroll after load.
+        window.scrollTo(0, 0);
+        var scrollToInitialHash = function () {
+            scrollToHashTarget(initialHash);
+        };
+
+        if (document.readyState === 'complete') {
+            window.setTimeout(scrollToInitialHash, 0);
+        } else {
+            window.addEventListener('load', scrollToInitialHash, { once: true });
+        }
+    }
 
     // Swup replaces selected body containers, but Ghost can output page-specific
     // styles in {{ghost_head}} and page classes on <body>. Preserve both in its
@@ -169,6 +215,206 @@
         });
     };
 
+    var postGridObserver = null;
+    var initPostGridInfiniteScroll = function () {
+        if (postGridObserver) {
+            postGridObserver.disconnect();
+            postGridObserver = null;
+        }
+
+        var grid = document.querySelector('[data-infinite-post-grid]');
+        var loader = document.querySelector('[data-post-grid-loader]');
+        if (!grid || !loader) {
+            return;
+        }
+
+        var pageSize = parseInt(grid.getAttribute('data-page-size'), 10) || 15;
+        var initialCount = grid.children.length;
+        var apiKey = grid.getAttribute('data-content-api-key');
+        var siteUrl = (grid.getAttribute('data-site-url') || '').replace(/\/+$/, '');
+        var cardType = grid.getAttribute('data-card-type') || 'image';
+
+        // Only start infinite loading when the initial server-rendered page is full.
+        if (initialCount !== pageSize || !apiKey || !siteUrl || !window.fetch) {
+            loader.hidden = true;
+            return;
+        }
+
+        loader.hidden = false;
+        var page = 2;
+        var isLoading = false;
+        var isFinished = false;
+        var observer = null;
+        var retryButton = null;
+
+        var stopLoading = function () {
+            isFinished = true;
+            loader.hidden = true;
+            if (observer) {
+                observer.disconnect();
+            }
+            if (postGridObserver === observer) {
+                postGridObserver = null;
+            }
+        };
+
+        var makeImagePostCard = function (post) {
+            var container = document.createElement('div');
+            container.className = 'post-card-article-container';
+            container.title = post.title || '';
+
+            var article = document.createElement('article');
+            article.className = 'post-card-article ' + (post.featured ? 'featured ' : '') + (post.feature_image ? 'with-image' : 'no-image');
+            if (post.feature_image) {
+                article.style.backgroundImage = 'url("' + String(post.feature_image).replace(/["\\\n\r]/g, '\\$&') + '")';
+            }
+
+            var link = document.createElement('a');
+            link.className = 'post-card-article-link';
+            link.href = post.url;
+
+            var content = document.createElement('div');
+            content.className = 'post-card-content';
+
+            var title = document.createElement('h2');
+            title.className = 'post-card-article-title';
+            title.textContent = post.title || '';
+
+            content.appendChild(title);
+            link.appendChild(content);
+            article.appendChild(link);
+            container.appendChild(article);
+            return container;
+        };
+
+        var makeListPostCard = function (post) {
+            var container = document.createElement('div');
+            container.className = 'post-list-article-container';
+
+            var heading = document.createElement('h2');
+            var link = document.createElement('a');
+            link.href = post.url;
+            link.textContent = post.title || '';
+            heading.appendChild(link);
+            container.appendChild(heading);
+
+            var excerpt = document.createElement('p');
+            excerpt.className = 'post-list-article-description';
+            excerpt.textContent = post.excerpt || '';
+            container.appendChild(excerpt);
+
+            var footer = document.createElement('div');
+            footer.className = 'post-list-article-footer';
+            if (post.published_at) {
+                footer.appendChild(document.createTextNode(new Date(post.published_at).toLocaleDateString('en-US', {
+                    month: 'long', day: '2-digit', year: 'numeric', timeZone: 'UTC'
+                })));
+            }
+
+            var visibleTags = (post.tags || []).filter(function (tag) {
+                return tag.visibility !== 'internal';
+            });
+            if (visibleTags.length) {
+                footer.appendChild(document.createTextNode(' in '));
+                visibleTags.forEach(function (tag, index) {
+                    if (index) {
+                        footer.appendChild(document.createTextNode(', '));
+                    }
+                    var tagLink = document.createElement('a');
+                    tagLink.href = tag.url;
+                    tagLink.textContent = tag.name;
+                    footer.appendChild(tagLink);
+                });
+            }
+
+            container.appendChild(footer);
+            return container;
+        };
+
+        var loadNextPage = function () {
+            if (isLoading || isFinished) {
+                return;
+            }
+
+            loader.classList.remove('retry');
+            if (retryButton && retryButton.parentNode) {
+                retryButton.parentNode.removeChild(retryButton);
+                retryButton = null;
+            }
+
+            isLoading = true;
+            loader.classList.add('loading');
+
+            var endpoint = new URL(siteUrl + '/ghost/api/content/posts/');
+            endpoint.searchParams.set('key', apiKey);
+            endpoint.searchParams.set('filter', grid.getAttribute('data-filter'));
+            endpoint.searchParams.set('order', 'featured desc,published_at desc');
+            endpoint.searchParams.set('limit', String(pageSize));
+            endpoint.searchParams.set('page', String(page));
+            endpoint.searchParams.set('fields', cardType === 'list'
+                ? 'id,title,url,excerpt,published_at'
+                : 'id,title,url,feature_image,featured');
+            if (cardType === 'list') {
+                endpoint.searchParams.set('include', 'tags');
+            }
+
+            window.fetch(endpoint.href, { headers: { 'Accept-Version': 'v5.0' } })
+                .then(function (response) {
+                    // Ghost may return 404 when requesting a page beyond the final result page.
+                    if (response.status === 404) {
+                        return { posts: [] };
+                    }
+                    if (!response.ok) {
+                        throw new Error('Ghost Content API returned ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(function (data) {
+                    var posts = data.posts || [];
+                    if (posts.length === 0) {
+                        stopLoading();
+                        return;
+                    }
+
+                    var fragment = document.createDocumentFragment();
+                    posts.forEach(function (post) {
+                        fragment.appendChild(cardType === 'list' ? makeListPostCard(post) : makeImagePostCard(post));
+                    });
+                    grid.appendChild(fragment);
+                    page += 1;
+
+                    if (posts.length < pageSize) {
+                        stopLoading();
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Unable to load more posts:', error);
+                    loader.classList.add('retry');
+                    retryButton = document.createElement('button');
+                    retryButton.className = 'button secondary';
+                    retryButton.type = 'button';
+                    retryButton.setAttribute('data-post-grid-retry', '');
+                    retryButton.textContent = 'Retry';
+                    retryButton.addEventListener('click', loadNextPage);
+                    loader.appendChild(retryButton);
+                })
+                .then(function () {
+                    isLoading = false;
+                    loader.classList.remove('loading');
+                });
+        };
+
+        if ('IntersectionObserver' in window) {
+            observer = new IntersectionObserver(function (entries) {
+                if (!loader.classList.contains('retry') && entries.some(function (entry) { return entry.isIntersecting; })) {
+                    loadNextPage();
+                }
+            }, { rootMargin: '300px 0px' });
+            postGridObserver = observer;
+            observer.observe(loader);
+        }
+    };
+
     var systemTheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     if (systemTheme) {
         systemTheme.addEventListener('change', function () {
@@ -217,6 +463,7 @@
         applySavedTheme();
         addBookmarkReadActions();
         updateGalleryImageRatios();
+        initPostGridInfiniteScroll();
     });
 
     swup.on('contentReplaced', function (event) {
@@ -226,5 +473,6 @@
         applySavedTheme();
         addBookmarkReadActions();
         updateGalleryImageRatios();
+        initPostGridInfiniteScroll();
     });
 })();
