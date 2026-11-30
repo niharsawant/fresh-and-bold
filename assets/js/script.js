@@ -11,8 +11,54 @@
             "#swup-body",
             "#swup-navigation-primary"
         ],
-        plugins: [new SwupScrollPlugin(), new SwupScriptsPlugin({ optin: true })]
+        plugins: [new SwupScrollPlugin({ doScrollingRightAway: true }), new SwupScriptsPlugin({ optin: true })]
     });
+
+    var scrollWithAnchorOffset = swup.scrollTo;
+    swup.scrollTo = function (offset) {
+        var adjustedOffset = typeof offset === 'number' ? Math.max(0, offset - 16) : offset;
+        return scrollWithAnchorOffset.call(swup, adjustedOffset);
+    };
+
+    var scrollToHashTarget = function (hash) {
+        if (!hash || hash === '#') {
+            return;
+        }
+
+        var targetId;
+        try {
+            targetId = decodeURIComponent(hash.slice(1));
+        } catch (error) {
+            targetId = hash.slice(1);
+        }
+
+        var target = document.getElementById(targetId) || document.getElementsByName(targetId)[0];
+        if (!target) {
+            return;
+        }
+
+        var top = target.getBoundingClientRect().top + window.pageYOffset;
+        if (swup.scrollTo) {
+            swup.scrollTo(top);
+        } else {
+            window.scrollTo({ top: Math.max(0, top - 16), behavior: 'smooth' });
+        }
+    };
+
+    var initialHash = window.location.hash;
+    if (initialHash) {
+        // Replace the browser's immediate fragment jump with a smooth scroll after load.
+        window.scrollTo(0, 0);
+        var scrollToInitialHash = function () {
+            scrollToHashTarget(initialHash);
+        };
+
+        if (document.readyState === 'complete') {
+            window.setTimeout(scrollToInitialHash, 0);
+        } else {
+            window.addEventListener('load', scrollToInitialHash, { once: true });
+        }
+    }
 
     // Swup replaces selected body containers, but Ghost can output page-specific
     // styles in {{ghost_head}} and page classes on <body>. Preserve both in its
