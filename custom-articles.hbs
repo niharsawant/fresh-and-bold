@@ -8,8 +8,14 @@ into the {body} of the default.hbs template --}}
     <div class="page-head-description">{{content}}</div>
 </header>
 
-<div class="post-content-list">
-    {{#get "posts" filter="tags:articles" include="tags" order="featured desc, published_at desc"}}
+<div class="post-content-list"
+    data-infinite-post-grid
+    data-card-type="list"
+    data-site-url="{{@site.url}}"
+    data-content-api-key="{{content_api_key}}"
+    data-filter="tags:articles"
+    data-page-size="15">
+    {{#get "posts" filter="tags:articles" include="tags" order="featured desc, published_at desc" limit="15"}}
     {{#foreach posts}}
 
         {{!-- The tag below includes the markup for each post - partials/post-card-article.hbs --}}
@@ -17,6 +23,11 @@ into the {body} of the default.hbs template --}}
 
     {{/foreach}}
     {{/get}}
+</div>
+<div class="post-grid-load-more" data-post-grid-loader aria-live="polite" hidden>
+    <div class="button-loader" role="status" aria-label="Loading more posts">
+        {{> icons/loader}}
+    </div>
 </div>
 <hr>
 {{/post}}
