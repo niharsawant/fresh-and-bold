@@ -215,6 +215,152 @@
         });
     };
 
+    var imageLightbox = null;
+    var activeLightboxImage = null;
+    var imageLightboxOpen = false;
+
+    var getLargestImageSource = function (image) {
+        var srcset = image.getAttribute('srcset');
+        if (!srcset) {
+            return image.currentSrc || image.src;
+        }
+
+        var candidates = srcset.split(',').map(function (candidate) {
+            var parts = candidate.trim().split(/\s+/);
+            var descriptor = parts[1] || '';
+            var width = descriptor.match(/^(\d+(?:\.\d+)?)w$/);
+            var density = descriptor.match(/^(\d+(?:\.\d+)?)x$/);
+            return {
+                src: parts[0],
+                score: width ? Number(width[1]) : (density ? Number(density[1]) * 100000 : 0)
+            };
+        }).filter(function (candidate) {
+            return candidate.src;
+        });
+
+        candidates.sort(function (a, b) { return b.score - a.score; });
+        return candidates.length && candidates[0].score > 0
+            ? new URL(candidates[0].src, window.location.href).href
+            : (image.currentSrc || image.src);
+    };
+
+    var finishClosingImageLightbox = function () {
+        if (!imageLightbox || imageLightboxOpen) {
+            return;
+        }
+
+        imageLightbox.hidden = true;
+        if (activeLightboxImage && activeLightboxImage.isConnected) {
+            activeLightboxImage.focus();
+        }
+        activeLightboxImage = null;
+    };
+
+    var closeImageLightbox = function () {
+        if (!imageLightbox || !imageLightboxOpen) {
+            return;
+        }
+
+        imageLightboxOpen = false;
+        imageLightbox.classList.remove('is-visible');
+        document.body.classList.remove('image-lightbox-open');
+
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion) {
+            finishClosingImageLightbox();
+        } else {
+            window.setTimeout(finishClosingImageLightbox, 300);
+        }
+    };
+
+    var openImageLightbox = function (image) {
+        if (!imageLightbox) {
+            return;
+        }
+
+        activeLightboxImage = image;
+        imageLightbox.querySelector('.image-lightbox__image').src = getLargestImageSource(image);
+        imageLightbox.querySelector('.image-lightbox__image').alt = image.alt || '';
+        imageLightbox.hidden = false;
+        imageLightboxOpen = true;
+        document.body.classList.add('image-lightbox-open');
+        window.requestAnimationFrame(function () {
+            if (imageLightboxOpen) {
+                imageLightbox.classList.add('is-visible');
+            }
+        });
+        imageLightbox.querySelector('.image-lightbox__close').focus();
+    };
+
+    var prepareLightboxImages = function () {
+        document.querySelectorAll('#swup-body img').forEach(function (image) {
+            if (image.closest('button, [role="button"], [data-no-lightbox]')) {
+                image.classList.remove('image-lightbox-trigger');
+                image.removeAttribute('tabindex');
+                image.removeAttribute('aria-haspopup');
+                return;
+            }
+
+            image.classList.add('image-lightbox-trigger');
+            image.setAttribute('tabindex', '0');
+            image.setAttribute('aria-haspopup', 'dialog');
+        });
+    };
+
+    var initImageLightbox = function () {
+        if (!imageLightbox) {
+            imageLightbox = document.createElement('div');
+            imageLightbox.className = 'image-lightbox';
+            imageLightbox.hidden = true;
+            imageLightbox.setAttribute('role', 'dialog');
+            imageLightbox.setAttribute('aria-modal', 'true');
+            imageLightbox.setAttribute('aria-label', 'Image preview');
+            imageLightbox.innerHTML = '<button class="image-lightbox__close" type="button" aria-label="Close image preview" title="Close image preview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19" /></svg></button><img class="image-lightbox__image" alt="">';
+            document.body.appendChild(imageLightbox);
+            imageLightbox.addEventListener('transitionend', function (event) {
+                if (event.target === imageLightbox && event.propertyName === 'opacity') {
+                    finishClosingImageLightbox();
+                }
+            });
+
+            imageLightbox.addEventListener('click', function (event) {
+                if (event.target === imageLightbox || event.target.closest('.image-lightbox__close')) {
+                    closeImageLightbox();
+                }
+            });
+        }
+
+        prepareLightboxImages();
+    };
+
+    document.addEventListener('click', function (event) {
+        var image = event.target.closest && event.target.closest('#swup-body img.image-lightbox-trigger');
+        if (!image) {
+            return;
+        }
+
+        event.preventDefault();
+        openImageLightbox(image);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (imageLightboxOpen && event.key === 'Escape') {
+            closeImageLightbox();
+            return;
+        }
+
+        var image = event.target.closest && event.target.closest('#swup-body img.image-lightbox-trigger');
+        if (image && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            openImageLightbox(image);
+        }
+
+        if (imageLightboxOpen && event.key === 'Tab') {
+            event.preventDefault();
+            imageLightbox.querySelector('.image-lightbox__close').focus();
+        }
+    });
+
     var postGridObserver = null;
     var initPostGridInfiniteScroll = function () {
         if (postGridObserver) {
@@ -463,6 +609,7 @@
         applySavedTheme();
         addBookmarkReadActions();
         updateGalleryImageRatios();
+        initImageLightbox();
         initPostGridInfiniteScroll();
     });
 
@@ -473,6 +620,7 @@
         applySavedTheme();
         addBookmarkReadActions();
         updateGalleryImageRatios();
+        initImageLightbox();
         initPostGridInfiniteScroll();
     });
 })();
