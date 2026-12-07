@@ -1,8 +1,40 @@
 # Fresh and Bold
 
-'Fresh and Bold' is an open source, image-centric portfolio theme for [Ghost](https://ghost.org), derived from the [London theme](https://github.com/TryGhost/London). It was originally developed for [Nihar Sawant's personal site](https://nihar.sawant.me) and is released under the MIT license.
+Fresh and Bold is a responsive, image-centric portfolio theme for [Ghost](https://ghost.org), derived from the [London theme](https://github.com/TryGhost/London). It was originally developed for [Nihar Sawant's personal site](https://nihar.sawant.me) and is released under the MIT license.
 
 **Demo: https://nihar.sawant.me**
+
+## Features
+
+### Ghost CMS content
+
+The theme renders content from Ghost, including posts, pages, navigation, search, member-aware subscription forms, and Ghost editor cards.
+
+The portfolio homepage is authored in Ghost CMS. Its content and section-specific HTML and CSS can be managed there rather than hardcoded into the theme. Ghost's `{{ghost_head}}` and `{{ghost_foot}}` helpers are included in the default template so Ghost can provide metadata and site or post code injection.
+
+### Responsive navigation and page transitions
+
+- Responsive site navigation with active-page styling for navigation links and the site logo.
+- Hamburger navigation for smaller screens, with the menu arranged for mobile use.
+- Responsive search.
+- Swup page transitions, including synchronization of Ghost-injected head styles and page body classes during client-side navigation.
+
+### Light and dark themes
+
+The theme toggle follows the system color preference by default. A visitor's manual choice is saved in local storage and restored on later visits. Dark-mode styling covers the site navigation, links, forms, tables, dividers, buttons, and Ghost bookmark cards.
+
+### Ghost cards, buttons, and images
+
+- Ghost bookmark cards use consistent styling across pages, including a "Read more" link and animated arrow.
+- Secondary buttons use an outline style.
+- Images uploaded through Ghost have rounded corners.
+- Clicking a content image opens a full-screen preview on a black backdrop. The image keeps its aspect ratio and is sized to the viewport. Visitors can close it with the close button, by clicking the backdrop, or by pressing Escape.
+
+### Article and Photo Journal archives
+
+The custom Articles and Photo Journal templates display posts tagged `articles` and `photo-journal`. They initially render up to 15 posts and load more as the visitor scrolls. A centered loading indicator appears during loading, with a retry control if a request fails.
+
+> **Portal support:** Ghost Portal is currently unavailable in this theme.
 
 
 &nbsp;
@@ -13,26 +45,27 @@
 
 ## Repository Structure
 
-Ghost uses a simple templating language called [Handlebars](http://handlebarsjs.com/) for its themes. If you are interested in building a Ghost theme for yourself, please visit the full [API documentation](https://ghost.org/docs/themes/). Any Ghost theme contains the following files:
+Ghost uses a simple templating language called [Handlebars](http://handlebarsjs.com/) for its themes. If you are interested in building a Ghost theme for yourself, please visit the full [API documentation](https://ghost.org/docs/themes/).
 
-- `default.hbs` - The main template file
-- `index.hbs` - Used for the home page
-- `post.hbs` - Used for individual posts
-- `page.hbs` - Used for individual pages
-- `tag.hbs` - Used for tag archives
-- `author.hbs` - Used for author archives
+The theme includes these templates:
+
+- `default.hbs` — Shared page layout, navigation, theme toggle, and Ghost injection helpers.
+- `index.hbs` — Home page content from the configured Ghost page.
+- `post.hbs` — Individual posts.
+- `page.hbs` — Individual pages.
+- `tag.hbs` — Tag archives.
+- `author.hbs` — Author archives.
+- `rss-feed.hbs` — RSS feed template.
 
 Fresh and Bold also includes these custom templates:
 
-- `custom-articles.hbs`: Lists posts tagged `articles`.
-- `custom-photo-journal.hbs`: Lists posts tagged `photo-journal`.
-- `custom-portfolio.hbs`: A page template for portfolio content.
-- `custom-post-without-featured-image.hbs`: Displays a post without requiring a featured image and includes related articles.
-- `custom-subscribe.hbs`: Displays a dedicated subscribe form.
+- `custom-articles.hbs` — Article archive for posts tagged `articles`.
+- `custom-photo-journal.hbs` — Photo Journal archive for posts tagged `photo-journal`.
+- `custom-portfolio.hbs` — Portfolio page template.
+- `custom-post-without-featured-image.hbs` — Post template that does not require a featured image and includes related articles.
+- `custom-subscribe.hbs` — Dedicated subscribe page.
 
-The theme uses Swup for client-side navigation. It keeps Ghost-injected head styles and page body classes in sync as visitors move between pages. Ghost editor cards, including bookmark cards, use the theme's font styles.
-
-> ⚠️ **Important Note:** Support for [Portal](https://ghost.org/changelog/portal/) feature is currently unavailable. 
+The Articles and Photo Journal templates use Ghost's public Content API for infinite scrolling. They do not use an Admin API key.
 
 
 ## Development
