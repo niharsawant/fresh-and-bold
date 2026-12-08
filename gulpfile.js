@@ -1,20 +1,26 @@
-const {series, watch, src, dest, parallel} = require('gulp');
+const { dest, parallel, series, src, watch } = require('gulp');
 const pump = require('pump');
 
-// gulp plugins and utils
-var livereload = require('gulp-livereload');
-var postcss = require('gulp-postcss');
-var concat = require('gulp-concat');
-var zip = require('gulp-zip');
-var uglify = require('gulp-uglify');
-var beeper = require('beeper');
+const livereload = require('gulp-livereload');
+const postcss = require('gulp-postcss');
+const concat = require('gulp-concat');
+const zip = require('gulp-zip');
+const uglify = require('gulp-uglify');
+const beeper = require('beeper');
 
-// postcss plugins
-var autoprefixer = require('autoprefixer');
-var colorFunction = require('postcss-color-function');
-var cssnano = require('cssnano');
-var customProperties = require('postcss-custom-properties');
-var easyimport = require('postcss-easy-import');
+const autoprefixer = require('autoprefixer');
+const colorFunction = require('postcss-color-function');
+const cssnano = require('cssnano');
+const customProperties = require('postcss-custom-properties');
+const easyimport = require('postcss-easy-import');
+
+const templateSources = ['*.hbs', 'partials/**/*.hbs', '!node_modules/**/*.hbs'];
+const scriptSources = [
+    'assets/js/swup.js',
+    'assets/js/SwupScriptsPlugin.js',
+    'assets/js/SwupScrollPlugin.js',
+    'assets/js/script.js'
+];
 
 function serve(done) {
     livereload.listen();
@@ -32,13 +38,13 @@ const handleError = (done) => {
 
 function hbs(done) {
     pump([
-        src(['*.hbs', 'partials/**/*.hbs', '!node_modules/**/*.hbs']),
+        src(templateSources),
         livereload()
     ], handleError(done));
 }
 
 function css(done) {
-    var processors = [
+    const processors = [
         easyimport,
         customProperties({preserve: false}),
         colorFunction(),
@@ -56,12 +62,7 @@ function css(done) {
 
 function js(done) {
     pump([
-        src([
-            'assets/js/swup.js',
-            'assets/js/SwupScriptsPlugin.js',
-            'assets/js/SwupScrollPlugin.js',
-            'assets/js/script.js'
-        ], {sourcemaps: true}),
+        src(scriptSources, {sourcemaps: true}),
         uglify(),
         concat('script.js'),
         dest('assets/built/', {sourcemaps: '.'}),
@@ -71,17 +72,15 @@ function js(done) {
 
 function copyFonts(done) {
     pump([
-        src([
-            'assets/fonts/**/*'
-        ]),
+        src('assets/fonts/**/*'),
         dest('assets/built/fonts')
-    ], handleError(done))
+    ], handleError(done));
 }
 
 function zipper(done) {
-    var targetDir = 'dist/';
-    var themeName = require('./package.json').name;
-    var filename = themeName + '.zip';
+    const targetDir = 'dist/';
+    const themeName = require('./package.json').name;
+    const filename = themeName + '.zip';
 
     pump([
         src([
@@ -96,7 +95,7 @@ function zipper(done) {
 
 const cssWatcher = () => watch('assets/css/**', css);
 const jsWatcher = () => watch('assets/js/**', js);
-const hbsWatcher = () => watch(['*.hbs', 'partials/**/*.hbs', '!node_modules/**/*.hbs'], hbs);
+const hbsWatcher = () => watch(templateSources, hbs);
 const watcher = parallel(cssWatcher, hbsWatcher, jsWatcher);
 const build = series(css, js, copyFonts);
 const dev = series(build, serve, watcher);

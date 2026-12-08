@@ -148,13 +148,9 @@
 
     // Adds active state to the logo
     var updateLogoState = function () {
-        var url = new URL(window.location.href);
-        var sitelogo = document.getElementsByClassName('site-head-logo')[0];
-
-        if (url.pathname == '/') {
-            sitelogo.classList.add('nav-current');
-        } else {
-            sitelogo.classList.remove('nav-current');
+        var siteLogo = document.querySelector('.site-head-logo');
+        if (siteLogo) {
+            siteLogo.classList.toggle('nav-current', window.location.pathname === '/');
         }
     };
 
@@ -168,13 +164,16 @@
         });
     };
 
-    var applySavedTheme = function () {
-        var savedTheme = null;
+    var getSavedTheme = function () {
         try {
-            savedTheme = window.localStorage.getItem('fresh-and-bold-theme');
+            return window.localStorage.getItem('fresh-and-bold-theme');
         } catch (error) {
-            savedTheme = null;
+            return null;
         }
+    };
+
+    var applySavedTheme = function () {
+        var savedTheme = getSavedTheme();
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var isDark = savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark);
         document.body.classList.toggle('theme-dark', isDark);
@@ -716,12 +715,7 @@
     var systemTheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     if (systemTheme) {
         systemTheme.addEventListener('change', function () {
-            var savedTheme = null;
-            try {
-                savedTheme = window.localStorage.getItem('fresh-and-bold-theme');
-            } catch (error) {
-                savedTheme = null;
-            }
+            var savedTheme = getSavedTheme();
             if (savedTheme !== 'dark' && savedTheme !== 'light') {
                 applySavedTheme();
             }
@@ -744,35 +738,30 @@
         updateThemeToggle();
     });
 
-    document.addEventListener('DOMContentLoaded', function () {
-        // Mobile Menu Trigger
-        var navBurger = document.getElementsByClassName('nav-burger')[0];
-        var body = document.getElementsByTagName('body')[0];
-
-        navBurger.addEventListener('click', function () {
-            if (body.classList.contains('site-head-open')) {
-                body.classList.remove('site-head-open');
-            } else {
-                body.classList.add('site-head-open');
-            }
-        });
-
+    var initializePageComponents = function () {
         updateLogoState();
         applySavedTheme();
         addBookmarkReadActions();
         updateGalleryImageRatios();
         initImageLightbox();
         initPostGridInfiniteScroll();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Mobile Menu Trigger
+        var navBurger = document.querySelector('.nav-burger');
+        if (navBurger) {
+            navBurger.addEventListener('click', function (event) {
+                event.preventDefault();
+                document.body.classList.toggle('site-head-open');
+            });
+        }
+
+        initializePageComponents();
     });
 
     swup.on('contentReplaced', function (event) {
-        var body = document.getElementsByTagName('body')[0];
-        body.classList.remove('site-head-open');
-        updateLogoState();
-        applySavedTheme();
-        addBookmarkReadActions();
-        updateGalleryImageRatios();
-        initImageLightbox();
-        initPostGridInfiniteScroll();
+        document.body.classList.remove('site-head-open');
+        initializePageComponents();
     });
 })();

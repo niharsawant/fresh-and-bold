@@ -1,25 +1,19 @@
-{{!< default}} {{#post}} 
-    <article class="post-content {{post_class}} {{#unless feature_image}}no-image{{/unless}}">
+{{!< default}}
 
-        <header class="post-content-header">
-            <h1 class="post-content-title">{{title}}</h1>
-        </header>
+{{#post}}
+<article class="post-content {{post_class}} {{#unless feature_image}}no-image{{/unless}}">
+    <header class="post-content-header">
+        <h1 class="post-content-title">{{title}}</h1>
+    </header>
 
-        {{#if custom_excerpt}}
+    {{#if custom_excerpt}}
         <p class="post-content-excerpt">{{custom_excerpt}}</p>
-        {{/if}}
+    {{/if}}
 
-        <div class="post-content-body">
-            {{content}}
-        </div>
+    <div class="post-content-body">
+        {{content}}
+    </div>
 
-        {{> "post-related-articles"}}
-       
-        {{!--
-        <section class="post-content-comments">
-            If you want to embed comments, this is a good place to do it!
-        </section>
-        --}}
-
-    </article>
-    {{/post}}
+    {{> "post-related-articles"}}
+</article>
+{{/post}}
