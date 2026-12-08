@@ -125,7 +125,8 @@
     transform: translateY(-50%) scale(1);
 }
 
-.image-lightbox.is-idle .image-lightbox__nav:not(:focus-visible) {
+.image-lightbox.is-idle .image-lightbox__nav:not(:focus-visible),
+.image-lightbox.is-idle .image-lightbox__close:not(:focus-visible) {
     opacity: 0;
     pointer-events: none;
 }
