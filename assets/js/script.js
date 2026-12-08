@@ -244,27 +244,30 @@
             return image.currentSrc || image.src;
         }
 
-        var candidates = srcset.split(',').map(function (candidate) {
+        var bestCandidate = null;
+        srcset.split(',').forEach(function (candidate) {
             var parts = candidate.trim().split(/\s+/);
             var descriptor = parts[1] || '';
             var width = descriptor.match(/^(\d+(?:\.\d+)?)w$/);
             var density = descriptor.match(/^(\d+(?:\.\d+)?)x$/);
-            return {
+            var parsedCandidate = {
                 src: parts[0],
                 score: width ? Number(width[1]) : (density ? Number(density[1]) * 100000 : 0)
             };
-        }).filter(function (candidate) {
-            return candidate.src;
+
+            if (parsedCandidate.src && parsedCandidate.score > 0 &&
+                (!bestCandidate || parsedCandidate.score > bestCandidate.score)) {
+                bestCandidate = parsedCandidate;
+            }
         });
 
-        candidates.sort(function (a, b) { return b.score - a.score; });
-        return candidates.length && candidates[0].score > 0
-            ? new URL(candidates[0].src, window.location.href).href
+        return bestCandidate
+            ? new URL(bestCandidate.src, window.location.href).href
             : (image.currentSrc || image.src);
     };
 
     var finishClosingImageLightbox = function () {
-        if (!imageLightbox || imageLightboxOpen) {
+        if (!imageLightbox || imageLightboxOpen || imageLightbox.hidden) {
             return;
         }
 
@@ -352,9 +355,9 @@
         }
 
         activeLightboxImage = image;
-        imageLightboxImages = image.classList.contains('kg-image')
-            ? Array.prototype.slice.call(document.querySelectorAll('#swup-body img.kg-image.image-lightbox-trigger'))
-            : [image];
+        imageLightboxImages = Array.prototype.slice.call(
+            document.querySelectorAll('#swup-body img.kg-image.image-lightbox-trigger')
+        );
         imageLightboxIndex = Math.max(0, imageLightboxImages.indexOf(image));
         showImageLightboxImage(imageLightboxIndex);
 
