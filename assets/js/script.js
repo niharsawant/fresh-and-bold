@@ -374,7 +374,13 @@
     };
 
     var prepareLightboxImages = function () {
-        document.querySelectorAll('#swup-body img').forEach(function (image) {
+        document.querySelectorAll('#swup-body img.image-lightbox-trigger:not(.kg-image)').forEach(function (image) {
+            image.classList.remove('image-lightbox-trigger');
+            image.removeAttribute('tabindex');
+            image.removeAttribute('aria-haspopup');
+        });
+
+        document.querySelectorAll('#swup-body img.kg-image').forEach(function (image) {
             if (image.closest('button, [role="button"], [data-no-lightbox]')) {
                 image.classList.remove('image-lightbox-trigger');
                 image.removeAttribute('tabindex');
@@ -452,7 +458,7 @@
     };
 
     document.addEventListener('click', function (event) {
-        var image = event.target.closest && event.target.closest('#swup-body img.image-lightbox-trigger');
+        var image = event.target.closest && event.target.closest('#swup-body img.kg-image.image-lightbox-trigger');
         if (!image) {
             return;
         }
@@ -483,7 +489,7 @@
             return;
         }
 
-        var image = event.target.closest && event.target.closest('#swup-body img.image-lightbox-trigger');
+        var image = event.target.closest && event.target.closest('#swup-body img.kg-image.image-lightbox-trigger');
         if (image && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             openImageLightbox(image);
