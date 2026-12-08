@@ -43,25 +43,8 @@ h1 a, h2 a, h3 a, h4 a {
     margin: 0;
 }
 
-.site-head {
-    margin-top: auto;
-    font-size: 1rem;
-}
-
-.site-head-container {
-    grid-template-columns: 1fr 1fr;
-}
-
 .site-head-left {
     margin-right: 0;
-}
-
-.site-head-left .site-head-logo {
-    font-size: 1.25rem;
-}
-
-.site-foot {
-    font-size: 0.8125rem;
 }
 
 .site-head-open .site-foot {
@@ -718,11 +701,6 @@ body.theme-dark .post-content-body .kg-bookmark-container:hover .kg-bookmark-tit
 }
 
 @media (max-width: 500px) {
-    .post-content-footer-date {
-        float: none;
-        text-align: left;
-    }
-
     .post-content-form .form-group { flex-flow: row wrap; }
 
     .form-group button { width: 100%; }
